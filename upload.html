@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>永久免费图床 - 上传中心</title>
+    <style>
+        body {margin: 20px; font-family: "PingFang SC"; background: #f5f5f5;}
+        .box {max-width: 500px; margin: 20px auto; padding: 30px; background: white; border-radius: 10px; box-shadow: 0 0 10px #ddd;}
+        h2 {text-align: center; color: #333;}
+        .account-tip {text-align: center; color: #007aff; margin: 10px 0;}
+        .upload-btn {width: 100%; padding: 20px; background: #ff2d55; color: white; border: none; border-radius: 5px; font-size: 18px; margin: 20px 0;}
+        input {display: none;}
+        .preview-area {margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;}
+        .preview-item {margin-bottom: 20px; padding: 10px; border: 1px solid #eee; border-radius: 5px;}
+        .preview-item img {width: 100%; border-radius: 5px;}
+        .link-box {margin-top: 10px; padding: 10px; background: #f5f5f5; border-radius: 5px; word-break: break-all;}
+        .link-box span {color: #007aff;}
+        .copy-btn {margin-top: 5px; padding: 8px; background: #4ade80; color: #111; border: none; border-radius: 3px; cursor: pointer;}
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>永久免费图床 - 上传中心</h2>
+        <p class="account-tip" id="currentAccount">当前账号：加载中...</p>
+        <button class="upload-btn" onclick="document.getElementById('fileInput').click()">拍照/选择图库图片</button>
+        <input type="file" id="fileInput" accept="image/*" webkitdirectory style="display: none;">
+        
+        <div class="preview-area" id="previewArea">
+            <p>上传的图片和链接会显示在这里（永久保存）...</p>
+        </div>
+    </div>
+
+    <script>
+        const currentAccount = localStorage.getItem('perm_currentAccount');
+        document.getElementById('currentAccount').innerText = `当前账号：${currentAccount}`;
+
+        function getImageData() {
+            const data = localStorage.getItem('perm_imageData');
+            return data ? JSON.parse(atob(data)) : {};
+        }
+
+        function saveImageData(data) {
+            localStorage.setItem('perm_imageData', btoa(JSON.stringify(data)));
+        }
+
+        function copyLink(url) {
+            navigator.clipboard.writeText(url);
+            alert("链接复制成功！");
+        }
+
+        function loadHistoryData() {
+            const allData = getImageData();
+            const accountData = allData[currentAccount] || [];
+            const previewArea = document.getElementById('previewArea');
+            if (accountData.length === 0) return;
+            previewArea.innerHTML = '';
+            accountData.forEach(item => {
+                const previewItem = document.createElement('div');
+                previewItem.className = "preview-item";
+                previewItem.innerHTML = `
+                    <img src="${item.url}" alt="永久存储图片">
+                    <div class="link-box">公网链接：<span>${item.url}</span></div>
+                    <button class="copy-btn" onclick="copyLink('${item.url}')">复制链接</button>
+                `;
+                previewArea.appendChild(previewItem);
+            });
+        }
+
+        async function uploadToImgur(file) {
+            const formData = new FormData();
+            formData.append('image', file);
+            const res = await fetch('https://api.imgur.com/3/image', {
+                method: 'POST',
+                headers: {
+                    'Authorization': 'Client-ID 8735e47219c9d9f'
+                },
+                body: formData
+            });
+            const data = await res.json();
+            return data.data.link;
+        }
+
+        document.getElementById('fileInput').addEventListener('change', async function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            try {
+                const imageUrl = await uploadToImgur(file);
+                
+                const allData = getImageData();
+                if (!allData[currentAccount]) allData[currentAccount] = [];
+                allData[currentAccount].unshift({
+                    url: imageUrl,
+                    time: new Date().toLocaleString()
+                });
+                saveImageData(allData);
+
+                const previewArea = document.getElementById('previewArea');
+                const previewItem = document.createElement('div');
+                previewItem.className = "preview-item";
+                previewItem.innerHTML = `
+                    <img src="${URL.createObjectURL(file)}" alt="新上传图片">
+                    <div class="link-box">公网链接：<span>${imageUrl}</span></div>
+                    <button class="copy-btn" onclick="copyLink('${imageUrl}')">复制链接</button>
+                `;
+                previewArea.prepend(previewItem);
+                alert("上传成功！链接永久有效");
+            } catch (err) {
+                alert("上传失败：" + err.message);
+            }
+            this.value = '';
+        });
+
+        window.onload = loadHistoryData;
+    </script>
+</body>
+</html>
