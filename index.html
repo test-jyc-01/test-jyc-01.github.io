@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>永久免费图床 - 登录/注册</title>
+    <style>
+        body {margin: 20px; font-family: "PingFang SC"; background: #f5f5f5;}
+        .box {max-width: 400px; margin: 50px auto; padding: 30px; background: white; border-radius: 10px; box-shadow: 0 0 10px #ddd;}
+        h2 {text-align: center; color: #333; margin-bottom: 30px;}
+        input {width: 100%; padding: 15px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; font-size: 16px;}
+        .btn-group {display: flex; gap: 10px; margin-top: 20px;}
+        button {flex: 1; padding: 15px; border: none; border-radius: 5px; font-size: 16px; color: white;}
+        .register-btn {background: #007aff;}
+        .login-btn {background: #34c759;}
+        .tip {text-align: center; color: #ff3b30; margin-top: 15px;}
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>永久免费图床 - 登录/注册</h2>
+        <input type="text" id="account" placeholder="请输入数字/字母账号">
+        <div class="btn-group">
+            <button class="register-btn" onclick="handleRegister()">无账号？注册</button>
+            <button class="login-btn" onclick="handleLogin()">有账号？登录</button>
+        </div>
+        <p class="tip" id="tip"></p>
+    </div>
+
+    <script>
+        function getAccounts() {
+            const data = localStorage.getItem('perm_accounts');
+            return data ? JSON.parse(atob(data)) : [];
+        }
+
+        function saveAccounts(accounts) {
+            localStorage.setItem('perm_accounts', btoa(JSON.stringify(accounts)));
+        }
+
+        function handleRegister() {
+            const account = document.getElementById('account').value.trim();
+            if (!/^[0-9a-zA-Z]+$/.test(account)) {
+                document.getElementById('tip').innerText = "账号只能是数字或字母！";
+                return;
+            }
+            const accounts = getAccounts();
+            if (accounts.includes(account)) {
+                document.getElementById('tip').innerText = "账号已存在！";
+                return;
+            }
+            accounts.push(account);
+            saveAccounts(accounts);
+            document.getElementById('tip').innerText = "注册成功！可直接登录";
+        }
+
+        function handleLogin() {
+            const account = document.getElementById('account').value.trim();
+            const accounts = getAccounts();
+            if (!accounts.includes(account)) {
+                document.getElementById('tip').innerText = "账号未注册！";
+                return;
+            }
+            localStorage.setItem('perm_currentAccount', account);
+            window.location.href = "upload.html";
+        }
+    </script>
+</body>
+</html>
